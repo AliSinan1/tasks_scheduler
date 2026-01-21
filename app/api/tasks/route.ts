@@ -24,7 +24,16 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { title, description, priority, estimatedMinutes } = body
+    const { 
+      title, 
+      description, 
+      priority, 
+      estimatedMinutes,
+      isFixedTime,
+      fixedStartTime,
+      fixedEndTime,
+      fixedDaysOfWeek
+    } = body
 
     if (!title || typeof title !== 'string') {
       return NextResponse.json(
@@ -39,6 +48,10 @@ export async function POST(request: NextRequest) {
         description: description || null,
         priority: priority || 3,
         estimatedMinutes: estimatedMinutes || null,
+        isFixedTime: isFixedTime || false,
+        fixedStartTime: fixedStartTime || null,
+        fixedEndTime: fixedEndTime || null,
+        fixedDaysOfWeek: fixedDaysOfWeek || null,
       },
     })
 

@@ -13,6 +13,10 @@ model Task {
   description String?
   priority    Int      @default(3)
   estimatedMinutes Int?
+  isFixedTime Boolean  @default(false)
+  fixedStartTime String?
+  fixedEndTime   String?
+  fixedDaysOfWeek String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   scheduledTasks ScheduledTask[]

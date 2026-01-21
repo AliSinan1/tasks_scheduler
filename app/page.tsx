@@ -11,6 +11,10 @@ interface Task {
   description?: string | null
   priority: number
   estimatedMinutes?: number | null
+  isFixedTime?: boolean
+  fixedStartTime?: string | null
+  fixedEndTime?: string | null
+  fixedDaysOfWeek?: string | null
   scheduledTasks?: Array<{
     id: string
     scheduledFor: string
@@ -80,6 +84,10 @@ export default function Home() {
     description?: string
     priority: number
     estimatedMinutes?: number
+    isFixedTime?: boolean
+    fixedStartTime?: string
+    fixedEndTime?: string
+    fixedDaysOfWeek?: string
   }) => {
     setIsLoading(true)
     try {

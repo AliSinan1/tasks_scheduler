@@ -10,8 +10,16 @@ export async function DELETE(
       where: { id: params.id },
     })
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error deleting task:', error)
+    
+    if (error?.code === 'P2025') {
+      return NextResponse.json(
+        { error: 'Task not found' },
+        { status: 404 }
+      )
+    }
+    
     return NextResponse.json(
       { error: 'Failed to delete task' },
       { status: 500 }
@@ -25,7 +33,16 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json()
-    const { title, description, priority, estimatedMinutes } = body
+    const { 
+      title, 
+      description, 
+      priority, 
+      estimatedMinutes,
+      isFixedTime,
+      fixedStartTime,
+      fixedEndTime,
+      fixedDaysOfWeek
+    } = body
 
     const task = await prisma.task.update({
       where: { id: params.id },
@@ -34,6 +51,10 @@ export async function PATCH(
         ...(description !== undefined && { description }),
         ...(priority !== undefined && { priority }),
         ...(estimatedMinutes !== undefined && { estimatedMinutes }),
+        ...(isFixedTime !== undefined && { isFixedTime }),
+        ...(fixedStartTime !== undefined && { fixedStartTime }),
+        ...(fixedEndTime !== undefined && { fixedEndTime }),
+        ...(fixedDaysOfWeek !== undefined && { fixedDaysOfWeek }),
       },
     })
 

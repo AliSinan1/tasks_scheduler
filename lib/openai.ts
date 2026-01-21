@@ -13,6 +13,10 @@ export interface TaskInput {
   description?: string
   priority?: number
   estimatedMinutes?: number
+  isFixedTime?: boolean
+  fixedStartTime?: string
+  fixedEndTime?: string
+  fixedDaysOfWeek?: string
 }
 
 export async function scheduleTasks(tasks: TaskInput[]): Promise<Array<{
@@ -25,14 +29,23 @@ export async function scheduleTasks(tasks: TaskInput[]): Promise<Array<{
   const currentHour = currentTime.getHours()
   const currentMinute = currentTime.getMinutes()
   
-  const tasksDescription = tasks.map((task, index) => 
+  const fixedTimeTasks = tasks.filter(t => t.isFixedTime && t.fixedStartTime && t.fixedEndTime)
+  const flexibleTasks = tasks.filter(t => !t.isFixedTime || !t.fixedStartTime || !t.fixedEndTime)
+
+  const fixedTimeInfo = fixedTimeTasks.length > 0
+    ? `\n\nIMPORTANT: The following tasks have fixed time periods and cannot be rescheduled:\n${fixedTimeTasks.map((task, idx) => 
+        `- ${task.title}: ${task.fixedStartTime} - ${task.fixedEndTime}${task.fixedDaysOfWeek ? ` on ${task.fixedDaysOfWeek.split(',').map(d => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parseInt(d.trim())]).join(', ')}` : ''}`
+      ).join('\n')}\n\nSchedule the flexible tasks around these fixed-time commitments.`
+    : ''
+
+  const tasksDescription = flexibleTasks.map((task, index) => 
     `${index + 1}. ${task.title}${task.description ? ` - ${task.description}` : ''}${task.priority ? ` (Priority: ${task.priority}/5)` : ''}${task.estimatedMinutes ? ` (Estimated: ${task.estimatedMinutes} min)` : ''}`
   ).join('\n')
 
-  const numTasks = tasks.length
+  const numTasks = flexibleTasks.length
   const validIndices = Array.from({ length: numTasks }, (_, i) => i).join(', ')
 
-  const prompt = `You are an intelligent task scheduler. Given the current time is ${currentHour}:${currentMinute.toString().padStart(2, '0')}, schedule these ${numTasks} tasks optimally for today:
+  const prompt = `You are an intelligent task scheduler. Given the current time is ${currentHour}:${currentMinute.toString().padStart(2, '0')}, schedule these ${numTasks} flexible tasks optimally for today:${fixedTimeInfo}
 
 ${tasksDescription}
 
@@ -93,15 +106,15 @@ Return ONLY valid JSON, no other text.`
     const validSchedule = schedule
       .filter((item: any) => {
         const taskIndex = item.taskIndex
-        if (typeof taskIndex !== 'number' || taskIndex < 0 || taskIndex >= tasks.length) {
-          console.warn(`Filtering out invalid task index: ${taskIndex} (valid range: 0-${tasks.length - 1})`)
+        if (typeof taskIndex !== 'number' || taskIndex < 0 || taskIndex >= flexibleTasks.length) {
+          console.warn(`Filtering out invalid task index: ${taskIndex} (valid range: 0-${flexibleTasks.length - 1})`)
           return false
         }
         return true
       })
       .map((item: any) => {
         const taskIndex = item.taskIndex
-        const task = tasks[taskIndex]
+        const task = flexibleTasks[taskIndex]
 
         const scheduledFor = new Date()
         scheduledFor.setHours(item.scheduledHour || 9, item.scheduledMinute || 0, 0, 0)

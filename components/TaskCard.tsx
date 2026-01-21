@@ -6,6 +6,10 @@ interface Task {
   description?: string | null
   priority: number
   estimatedMinutes?: number | null
+  isFixedTime?: boolean
+  fixedStartTime?: string | null
+  fixedEndTime?: string | null
+  fixedDaysOfWeek?: string | null
   scheduledTasks?: Array<{
     id: string
     scheduledFor: string
@@ -28,6 +32,11 @@ export default function TaskCard({ task, onDelete, isSelected, onToggleSelect }:
         hour: 'numeric',
         minute: '2-digit',
       })
+    : null
+
+  const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const fixedDays = task.fixedDaysOfWeek
+    ? task.fixedDaysOfWeek.split(',').map(d => daysOfWeek[parseInt(d.trim())]).join(', ')
     : null
 
   const priorityColors = {
@@ -79,12 +88,23 @@ export default function TaskCard({ task, onDelete, isSelected, onToggleSelect }:
                 {task.estimatedMinutes} min
               </span>
             )}
+            {task.isFixedTime && task.fixedStartTime && task.fixedEndTime && (
+              <span className="px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-full text-xs font-medium">
+                Fixed: {task.fixedStartTime} - {task.fixedEndTime}
+              </span>
+            )}
             {scheduledTime && (
               <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded-full text-xs font-medium">
                 {scheduledTime}
               </span>
             )}
           </div>
+
+          {task.isFixedTime && fixedDays && (
+            <p className="text-xs text-purple-600 dark:text-purple-400 mt-2 font-medium">
+              📅 {fixedDays}
+            </p>
+          )}
 
           {scheduledTask?.notes && (
             <p className="text-xs text-gray-500 dark:text-gray-500 mt-2 italic">

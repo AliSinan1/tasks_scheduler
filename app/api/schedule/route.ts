@@ -29,30 +29,82 @@ export async function POST(request: NextRequest) {
       where: { taskId: { in: taskIds } },
     })
 
-    const taskInputs = tasks.map(task => ({
+    const currentDate = new Date()
+    const currentDayOfWeek = currentDate.getDay()
+    
+    const fixedTimeTasks: Array<{ taskId: string; scheduledFor: Date; order: number }> = []
+    const flexibleTasks: Array<{ task: any; index: number }> = []
+
+    tasks.forEach((task, index) => {
+      if (task.isFixedTime && task.fixedStartTime && task.fixedEndTime && task.fixedDaysOfWeek) {
+        const days = task.fixedDaysOfWeek.split(',').map(d => parseInt(d.trim()))
+        const [startHour, startMinute] = task.fixedStartTime.split(':').map(Number)
+        const [endHour, endMinute] = task.fixedEndTime.split(':').map(Number)
+
+        days.forEach((day) => {
+          const scheduledDate = new Date(currentDate)
+          let daysUntil = (day - currentDayOfWeek + 7) % 7
+          
+          if (daysUntil === 0 && currentDate.getHours() * 60 + currentDate.getMinutes() >= startHour * 60 + startMinute) {
+            daysUntil = 7
+          }
+          
+          scheduledDate.setDate(currentDate.getDate() + daysUntil)
+          scheduledDate.setHours(startHour, startMinute, 0, 0)
+
+          fixedTimeTasks.push({
+            taskId: task.id,
+            scheduledFor: scheduledDate,
+            order: fixedTimeTasks.length + 1,
+          })
+        })
+      } else {
+        flexibleTasks.push({ task, index })
+      }
+    })
+
+    const taskInputs = flexibleTasks.map(({ task }) => ({
       title: task.title,
       description: task.description || undefined,
       priority: task.priority,
       estimatedMinutes: task.estimatedMinutes || undefined,
+      isFixedTime: task.isFixedTime || undefined,
+      fixedStartTime: task.fixedStartTime || undefined,
+      fixedEndTime: task.fixedEndTime || undefined,
+      fixedDaysOfWeek: task.fixedDaysOfWeek || undefined,
     }))
 
-    const schedule = await scheduleTasks(taskInputs)
+    const aiSchedule = flexibleTasks.length > 0 ? await scheduleTasks(taskInputs) : []
+
+    const allScheduledTasks = [
+      ...fixedTimeTasks.map((item) => ({
+        taskId: item.taskId,
+        scheduledFor: item.scheduledFor,
+        order: item.order,
+        notes: 'Fixed time task',
+      })),
+      ...aiSchedule.map((item) => {
+        const originalIndex = flexibleTasks[parseInt(item.taskId)].index
+        return {
+          taskId: tasks[originalIndex].id,
+          scheduledFor: item.scheduledFor,
+          order: item.order + fixedTimeTasks.length,
+          notes: item.notes,
+        }
+      }),
+    ]
 
     const scheduledTasks = await Promise.all(
-      schedule.map((item, index) => {
-        const taskIndex = parseInt(item.taskId)
-        if (taskIndex < 0 || taskIndex >= tasks.length) {
-          throw new Error(`Invalid task index: ${taskIndex}`)
-        }
-        return prisma.scheduledTask.create({
+      allScheduledTasks.map((item) =>
+        prisma.scheduledTask.create({
           data: {
-            taskId: tasks[taskIndex].id,
+            taskId: item.taskId,
             scheduledFor: item.scheduledFor,
-            order: item.order || index + 1,
+            order: item.order,
             notes: item.notes || null,
           },
         })
-      })
+      )
     )
 
     return NextResponse.json({ scheduledTasks })

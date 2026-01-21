@@ -13,6 +13,9 @@ interface ScheduledTask {
     description?: string | null
     priority: number
     estimatedMinutes?: number | null
+    isFixedTime?: boolean
+    fixedStartTime?: string | null
+    fixedEndTime?: string | null
   }
 }
 
@@ -49,20 +52,35 @@ export default function ScheduleView({ scheduledTasks }: ScheduleViewProps) {
             5: 'border-l-gray-500',
           }
 
+          const isFixedTime = scheduledTask.task.isFixedTime && scheduledTask.task.fixedStartTime && scheduledTask.task.fixedEndTime
+          const borderColor = isFixedTime 
+            ? 'border-l-purple-500' 
+            : priorityColors[scheduledTask.task.priority as keyof typeof priorityColors] || priorityColors[3]
+
           return (
             <div
               key={scheduledTask.id}
-              className={`border-l-4 ${priorityColors[scheduledTask.task.priority as keyof typeof priorityColors] || priorityColors[3]} bg-gray-50 dark:bg-gray-700 rounded-r-lg p-4`}
+              className={`border-l-4 ${borderColor} ${isFixedTime ? 'bg-purple-50 dark:bg-purple-900/20' : 'bg-gray-50 dark:bg-gray-700'} rounded-r-lg p-4`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
                       {format(scheduledTime, 'h:mm a')}
+                      {isFixedTime && scheduledTask.task.fixedEndTime && (
+                        <span className="ml-1 text-purple-600 dark:text-purple-400">
+                          - {scheduledTask.task.fixedEndTime}
+                        </span>
+                      )}
                     </span>
                     <span className="text-sm font-semibold text-gray-900 dark:text-white">
                       {scheduledTask.task.title}
                     </span>
+                    {isFixedTime && (
+                      <span className="text-xs px-2 py-1 bg-purple-100 dark:bg-purple-800 text-purple-800 dark:text-purple-200 rounded font-medium">
+                        Fixed Time
+                      </span>
+                    )}
                   </div>
                   {scheduledTask.task.description && (
                     <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
